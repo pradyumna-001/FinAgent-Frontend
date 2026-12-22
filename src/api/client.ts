@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { ApiError } from '@/utils/apiError';
 import { useUIStore } from '@/stores/uiStore';
 import { router } from '@/router';
+import { expiredLoginUrl } from '@/utils/returnPath';
 
 export const client = axios.create({
     baseURL: '/',
@@ -25,7 +26,7 @@ client.interceptors.response.use(
 
             if (apiError.isAuthError && !isLoginRequest) {
                 useAuthStore.getState().logout();
-                router.navigate('/login?expired=1&path=' + encodeURIComponent(window.location.pathname + window.location.search));
+                router.navigate(expiredLoginUrl(window.location.pathname, window.location.search));
             } else if (apiError.isValidationError) {
                 // 422 - the form owns it via useApiError; no toast here
             } else if (apiError.isRetryable) {

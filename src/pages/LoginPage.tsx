@@ -1,17 +1,14 @@
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { useAuthStore } from '@/stores/authStore';
+import { sanitizeReturnPath } from '@/utils/returnPath';
 
-function safeReturnPath(raw: string | null): string {
-    if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/';
-    return raw;
-}
 
 export function LoginPage() {
     const accessToken = useAuthStore((state) => state.accessToken);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const returnPath = safeReturnPath(searchParams.get('path'));
+    const returnPath = sanitizeReturnPath(searchParams.get('path'));
     const expired = searchParams.get('expired') === '1';
 
     if (accessToken !== null) {

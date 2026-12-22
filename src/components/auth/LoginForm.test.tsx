@@ -42,7 +42,7 @@ describe('LoginForm', () => {
         const user = userEvent.setup();
         (apiLogin as ReturnType<typeof vi.fn>).mockResolvedValue({
             access_token: 'tok',
-            manager: { id: 1, name: 'P', email: 'a@b.co' },
+            manager: { id: 1, name: 'P', email: 'a@b.co', is_admin: false },
         });
         render(<LoginForm />);
         await user.type(screen.getByLabelText(/email/i), 'a@b.co');

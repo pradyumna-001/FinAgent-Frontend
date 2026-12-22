@@ -1,5 +1,234 @@
+/**
+ * Hand-mirrored API types (ADR-015).
+ *
+ * These interfaces mirror the backend's Pydantic schemas and route payloads
+ * by hand. The strategy, migration triggers, and the exceptions that stay
+ * hand-written forever are documented in docs/api-types-strategy.md.
+ *
+ * Source of truth: pradyumna-001/FinAgent (app/schemas/, app/api/routes/).
+ * When a backend payload changes, update the mirror in the same change window
+ * and extend the fixtures in src/api/contract.test.ts.
+ */
+
+// ---------------------------------------------------------------------------
+// Auth — POST /auth/login, GET /auth/me
+// ---------------------------------------------------------------------------
+
 export interface Manager {
     id: number
     name: string
     email: string
+    /** Read-only, derived server-side. Exposed since backend PR #207. */
+    is_admin: boolean
+}
+
+export interface LoginRequest {
+    email: string
+    password: string
+}
+
+export interface LoginResponse {
+    access_token: string
+    token_type: string
+    manager: Manager
+}
+
+// ---------------------------------------------------------------------------
+// Morning notes — GET /morning-notes, GET /morning-notes/{id}
+// ---------------------------------------------------------------------------
+
+export type MorningNoteStatus = 'pending' | 'generating' | 'completed' | 'failed'
+
+/**
+ * One item of GET /morning-notes (most recent first, limit 50).
+ *
+ * NOTE: on backend main the list item carries no ticker/company yet.
+ * Backend PR #208 (open) adds `ticker` and `company_name`; add them here
+ * when that PR merges.
+ */
+export interface MorningNoteListItem {
+    id: number
+    generated_at: string
+    note_text: string
+    status: MorningNoteStatus
+}
+
+export type RecommendationAction = 'buy' | 'sell' | 'keep'
+
+export interface NoteRecommendation {
+    action: RecommendationAction
+    confidence: number
+    justification: string
+    created_at: string
+}
+
+/** GET /morning-notes/{id} */
+export interface MorningNoteDetail {
+    id: number
+    generated_at: string
+    note_text: string
+    status: MorningNoteStatus
+    /** Per-agent confidence, e.g. { quant: 0.8, risk: 0.6 }. */
+    confidence_scores: Record<string, number>
+    /** ISO timestamps keyed by data source. */
+    data_freshness: Record<string, string>
+    flags: Array<Record<string, string>>
+    pipeline_run_id: string | null
+    recommendation: NoteRecommendation | null
+    manager_name: string
+    company_ticker: string
+    company_name: string
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline trigger — POST /pipeline/trigger (202)
+// ---------------------------------------------------------------------------
+
+export interface TriggerRequest {
+    manager_id: number
+    portfolio_id: number
+}
+
+export interface TriggerResponse {
+    /** UUID string. Also returned in the X-Pipeline-Run-Id header. */
+    pipeline_run_id: string
+    /**
+     * UUID string on backend main — NOT the integer id used by
+     * GET /morning-notes/{id} and the stream. Backend PR #209 (open) makes
+     * this the canonical integer note id; change this type to number when
+     * that PR merges.
+     */
+    morning_note_id: string
+    portfolio_id: number
+    tickers_count: number
+    status: 'pending'
+}
+
+// ---------------------------------------------------------------------------
+// Feedback — POST /morning-notes/{id}/feedback (201; duplicate -> 409)
+// ---------------------------------------------------------------------------
+
+export type FeedbackAction = 'buy' | 'sell' | 'keep'
+
+export interface FeedbackCreate {
+    action: FeedbackAction
+    /** Minimum 10 characters (backend validation). */
+    justification: string
+    comment?: string | null
+}
+
+export interface FeedbackResponse {
+    id: number
+    created_at: string
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline SSE events — GET /morning-notes/{id}/stream
+//
+// Always hand-written (ADR-015 exception): SSE payloads are not part of the
+// OpenAPI document, so a future generator will never produce this union.
+// ---------------------------------------------------------------------------
+
+export type PipelineAgentName =
+    | 'company'
+    | 'quant'
+    | 'risk'
+    | 'send'
+    | 'send_full_note'
+    | (string & {})
+
+interface PipelineEventBase {
+    agent_name: PipelineAgentName
+    /** ISO 8601 UTC timestamp. */
+    timestamp: string
+    /** Agents attach extra fields; consumers must tolerate unknown keys. */
+    [key: string]: unknown
+}
+
+export interface AgentStartedEvent extends PipelineEventBase {
+    event_type: 'agent_started'
+}
+
+export interface AgentCompletedEvent extends PipelineEventBase {
+    event_type: 'agent_completed'
+}
+
+export interface NoteReadyEvent extends PipelineEventBase {
+    event_type: 'note_ready'
+}
+
+export interface PipelineFailedEvent extends PipelineEventBase {
+    event_type: 'pipeline_failed'
+}
+
+export type PipelineEvent =
+    | AgentStartedEvent
+    | AgentCompletedEvent
+    | NoteReadyEvent
+    | PipelineFailedEvent
+
+// ---------------------------------------------------------------------------
+// Admin — POST /admin/managers (201, admin only)
+// ---------------------------------------------------------------------------
+
+export interface AdminCreateManagerRequest {
+    name: string
+    email: string
+    password_hash: string
+}
+
+export interface AdminCreateManagerResponse {
+    id: number
+    name: string
+    email: string
+    is_admin: boolean
+    telegram_chat_id: number | null
+}
+
+// ---------------------------------------------------------------------------
+// Telegram — GET /me/telegram-capture
+// ---------------------------------------------------------------------------
+
+export interface TelegramCaptureResponse {
+    telegram_chat_id: number
+}
+
+// ---------------------------------------------------------------------------
+// Health — GET /health
+// ---------------------------------------------------------------------------
+
+export interface HealthResponse {
+    status: string
+    db: string
+}
+
+// ---------------------------------------------------------------------------
+// Error envelope — every non-2xx response (app/api/errors.py)
+// ---------------------------------------------------------------------------
+
+export type ApiErrorCode =
+    | 'MISSING_HEADER'
+    | 'INVALID_HEADER'
+    | 'VALIDATION_ERROR'
+    | 'NOT_FOUND'
+    | 'RLS_VIOLATION'
+    | 'CONFLICT'
+    | 'IDEMPOTENCY_KEY_EXISTS'
+    | 'UNAUTHORIZED'
+    | 'FORBIDDEN'
+    | 'NO_ACTIVE_RUN'
+    | 'INVALID_TRIGGER_PAYLOAD'
+    | 'INTERNAL_ERROR'
+    | 'SERVICE_UNAVAILABLE'
+    | 'EXTERNAL_API_ERROR'
+    | 'DATABASE_ERROR'
+    | (string & {})
+
+export interface ApiErrorEnvelope {
+    code: ApiErrorCode
+    message: string
+    /** Per-field messages on 422; null otherwise. */
+    details: Record<string, string[]> | null
+    timestamp: string
+    path: string | null
 }

@@ -40,7 +40,7 @@ beforeEach(() => {
         defaultDateRange: 'today',
     });
     vi.clearAllMocks();
-    (getMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 1, name: 'P', email: 'a@b.co' });
+    (getMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 1, name: 'P', email: 'a@b.co', is_admin: false });
 });
 
 describe('App', () => {

@@ -1,0 +1,208 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { client } from './client';
+import { getMe, login } from './auth';
+import {
+    createFeedback,
+    getMorningNote,
+    listMorningNotes,
+    triggerPipeline,
+} from './morningNotes';
+import type {
+    ApiErrorEnvelope,
+    FeedbackResponse,
+    LoginResponse,
+    Manager,
+    MorningNoteDetail,
+    MorningNoteListItem,
+    PipelineEvent,
+    TriggerResponse,
+} from '@/types/api';
+
+vi.mock('@/router', () => ({
+    router: { navigate: vi.fn() },
+}));
+
+/**
+ * Contract tests (ADR-015): fixtures mirror the backend payloads on main
+ * (pradyumna-001/FinAgent — app/schemas/, app/api/routes/). If a backend
+ * payload changes, update the fixture and the type in src/types/api.ts in
+ * the same change window; a fixture that no longer type-checks is the drift
+ * alarm this file exists to raise.
+ */
+
+const managerFixture: Manager = {
+    id: 1,
+    name: 'Gabriel',
+    email: 'gabriel@example.com',
+    is_admin: false,
+};
+
+const loginFixture: LoginResponse = {
+    access_token: 'jwt-token',
+    token_type: 'bearer',
+    manager: managerFixture,
+};
+
+const noteListFixture: MorningNoteListItem[] = [
+    {
+        id: 42,
+        generated_at: '2026-12-21T09:00:00+00:00',
+        note_text: 'PETR4 morning note...',
+        status: 'completed',
+    },
+];
+
+const noteDetailFixture: MorningNoteDetail = {
+    id: 42,
+    generated_at: '2026-12-21T09:00:00+00:00',
+    note_text: 'PETR4 morning note...',
+    status: 'completed',
+    confidence_scores: { quant: 0.8, risk: 0.6 },
+    data_freshness: { prices: '2026-12-21T08:55:00+00:00' },
+    flags: [],
+    pipeline_run_id: 'run-123',
+    recommendation: {
+        action: 'keep',
+        confidence: 0.72,
+        justification: 'Position unchanged after risk review.',
+        created_at: '2026-12-21T09:01:00+00:00',
+    },
+    manager_name: 'Gabriel',
+    company_ticker: 'PETR4',
+    company_name: 'Petrobras',
+};
+
+const triggerFixture: TriggerResponse = {
+    pipeline_run_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    // UUID on backend main; becomes the integer note id when backend PR #209 merges.
+    morning_note_id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+    portfolio_id: 1,
+    tickers_count: 3,
+    status: 'pending',
+};
+
+const feedbackFixture: FeedbackResponse = {
+    id: 7,
+    created_at: '2026-12-21T10:00:00+00:00',
+};
+
+const errorFixture: ApiErrorEnvelope = {
+    code: 'VALIDATION_ERROR',
+    message: 'Validation failed',
+    details: { justification: ['String should have at least 10 characters'] },
+    timestamp: '2026-12-21T10:00:00+00:00',
+    path: '/morning-notes/42/feedback',
+};
+
+const sseFixtures: PipelineEvent[] = [
+    { event_type: 'agent_started', agent_name: 'quant', timestamp: '2026-12-21T09:00:01+00:00' },
+    {
+        event_type: 'agent_completed',
+        agent_name: 'quant',
+        timestamp: '2026-12-21T09:00:20+00:00',
+        tickers: ['PETR4'],
+    },
+    { event_type: 'note_ready', agent_name: 'send', timestamp: '2026-12-21T09:01:00+00:00' },
+];
+
+interface CapturedRequest {
+    method?: string;
+    url?: string;
+    data?: unknown;
+}
+
+function stubAdapter(routes: Record<string, unknown>): CapturedRequest[] {
+    const captured: CapturedRequest[] = [];
+    client.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+        captured.push({
+            method: config.method,
+            url: config.url,
+            data: config.data ? JSON.parse(config.data as string) : undefined,
+        });
+        const key = `${config.method?.toUpperCase()} ${config.url}`;
+        if (!(key in routes)) {
+            throw new Error(`No contract fixture for ${key}`);
+        }
+        return { data: routes[key], status: 200, statusText: 'OK', headers: {}, config };
+    };
+    return captured;
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+});
+
+describe('API contract fixtures', () => {
+    it('error envelope and SSE events match the backend shapes', () => {
+        expect(errorFixture.code).toBe('VALIDATION_ERROR');
+        expect(errorFixture.details?.justification).toHaveLength(1);
+        expect(sseFixtures.map((event) => event.event_type)).toEqual([
+            'agent_started',
+            'agent_completed',
+            'note_ready',
+        ]);
+    });
+});
+
+describe('auth services', () => {
+    it('login posts credentials and returns token + manager with is_admin', async () => {
+        const captured = stubAdapter({ 'POST /auth/login': loginFixture });
+
+        const result = await login('gabriel@example.com', 'secret');
+
+        expect(captured).toEqual([
+            {
+                method: 'post',
+                url: '/auth/login',
+                data: { email: 'gabriel@example.com', password: 'secret' },
+            },
+        ]);
+        expect(result.manager.is_admin).toBe(false);
+    });
+
+    it('getMe returns the manager payload', async () => {
+        stubAdapter({ 'GET /auth/me': managerFixture });
+
+        await expect(getMe()).resolves.toEqual(managerFixture);
+    });
+});
+
+describe('morning note services', () => {
+    it('listMorningNotes returns the list payload', async () => {
+        const captured = stubAdapter({ 'GET /morning-notes': noteListFixture });
+
+        await expect(listMorningNotes()).resolves.toEqual(noteListFixture);
+        expect(captured[0].url).toBe('/morning-notes');
+    });
+
+    it('getMorningNote returns the detail payload', async () => {
+        stubAdapter({ 'GET /morning-notes/42': noteDetailFixture });
+
+        const result = await getMorningNote(42);
+
+        expect(result.company_ticker).toBe('PETR4');
+        expect(result.recommendation?.action).toBe('keep');
+    });
+
+    it('triggerPipeline posts the trigger payload', async () => {
+        const captured = stubAdapter({ 'POST /pipeline/trigger': triggerFixture });
+
+        const result = await triggerPipeline({ manager_id: 1, portfolio_id: 1 });
+
+        expect(captured[0].data).toEqual({ manager_id: 1, portfolio_id: 1 });
+        expect(result.status).toBe('pending');
+    });
+
+    it('createFeedback posts to the note feedback route', async () => {
+        const captured = stubAdapter({ 'POST /morning-notes/42/feedback': feedbackFixture });
+
+        const result = await createFeedback(42, {
+            action: 'keep',
+            justification: 'Agrees with the risk review.',
+        });
+
+        expect(captured[0].url).toBe('/morning-notes/42/feedback');
+        expect(result.id).toBe(7);
+    });
+});

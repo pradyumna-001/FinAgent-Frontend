@@ -1,14 +1,15 @@
-import type { Manager } from "@/types/api";
+import type { LoginRequest, LoginResponse, Manager } from "@/types/api";
 import { client } from "./client";
 
 
-export async function login(email: string, password: string) {
-    const { data } = await client.post('/auth/login', { email, password });
-    return data as { access_token: string; manager: Manager };
+export async function login(email: string, password: string): Promise<LoginResponse> {
+    const payload: LoginRequest = { email, password };
+    const { data } = await client.post<LoginResponse>('/auth/login', payload);
+    return data;
 }
 
 
-export async function getMe() {
+export async function getMe(): Promise<Manager> {
     const { data } = await client.get<Manager>('/auth/me');
     return data;
 }

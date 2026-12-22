@@ -51,6 +51,10 @@ export interface MorningNoteListItem {
     generated_at: string
     note_text: string
     status: MorningNoteStatus
+    // LEFT JOIN companies in the backend list query: null for notes
+    // without a single company (e.g. multi-ticker portfolio notes).
+    ticker: string | null
+    company_name: string | null
 }
 
 export type RecommendationAction = 'buy' | 'sell' | 'keep'

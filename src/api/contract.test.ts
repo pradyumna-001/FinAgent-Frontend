@@ -50,6 +50,16 @@ const noteListFixture: MorningNoteListItem[] = [
         generated_at: '2026-12-21T09:00:00+00:00',
         note_text: 'PETR4 morning note...',
         status: 'completed',
+        ticker: 'PETR4',
+        company_name: 'Petrobras',
+    },
+    {
+        id: 43,
+        generated_at: '2026-12-21T09:00:00+00:00',
+        note_text: 'Portfolio morning note...',
+        status: 'completed',
+        ticker: null,
+        company_name: null,
     },
 ];
 

@@ -1,9 +1,20 @@
 import { createBrowserRouter } from "react-router-dom";
-import App from './App';
+import { RequireAuth } from './components/auth/RequireAuth';
+import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
 
 export const router = createBrowserRouter([
     {
-        path: '/',
-        element: <App />,
+        path: '/login',
+        element: <LoginPage />,
+    },
+    {
+        element: <RequireAuth />,
+        children: [
+            {
+                path: '/',
+                element: <HomePage />,
+            },
+        ],
     },
 ]);

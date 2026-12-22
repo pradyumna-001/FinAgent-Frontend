@@ -43,7 +43,7 @@ describe('AuthProvider', () => {
     it('logs in and stores token + manager', async () => {
         (apiLogin as ReturnType<typeof vi.fn>).mockResolvedValue({
             access_token: 'tok',
-            manager: { id: 1, name: 'P', email: 'a@b.co' },
+            manager: { id: 1, name: 'P', email: 'a@b.co', is_admin: false },
         });
         renderHarness();
         fireEvent.click(screen.getByText('login'));
@@ -54,7 +54,7 @@ describe('AuthProvider', () => {
 
 
     it('logout clears token + manager', () => {
-        useAuthStore.setState({ accessToken: 'tok', manager: { id: 1, name: 'P', email: 'a@b.co' } });
+        useAuthStore.setState({ accessToken: 'tok', manager: { id: 1, name: 'P', email: 'a@b.co', is_admin: false } });
         renderHarness();
         fireEvent.click(screen.getByText('logout'));
         expect(useAuthStore.getState().accessToken).toBeNull();
@@ -63,19 +63,19 @@ describe('AuthProvider', () => {
 
 
     it('checkAuth stores manager on success (valid token)', async () => {
-        (apiGetMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 1, name: 'P', email: 'a@b.co' });
+        (apiGetMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 1, name: 'P', email: 'a@b.co', is_admin: false });
         renderHarness();
         fireEvent.click(screen.getByText('checkAuth'));
         await waitFor(() => {
-            expect(useAuthStore.getState().manager).toEqual({ id: 1, name: 'P', email: 'a@b.co' });
+            expect(useAuthStore.getState().manager).toEqual({ id: 1, name: 'P', email: 'a@b.co', is_admin: false });
         });
     });
     
     it('calls checkAuth (getMe) on mount', async () => {
-        (apiGetMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 1, name: 'P', email: 'a@b.co' });
+        (apiGetMe as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 1, name: 'P', email: 'a@b.co', is_admin: false });
         renderHarness();
         await waitFor(() => {
-            expect(useAuthStore.getState().manager).toEqual({ id: 1, name: 'P', email: 'a@b.co' });
+            expect(useAuthStore.getState().manager).toEqual({ id: 1, name: 'P', email: 'a@b.co', is_admin: false });
         });
         expect(apiGetMe).toHaveBeenCalled();
     });

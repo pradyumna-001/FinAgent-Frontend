@@ -14,7 +14,8 @@ dist-ssr
 
 # Local repo folders (not comitted to git)
 .opencode
-docs/
+docs/*
+!docs/api-types-strategy.md
 github-issues/
 
 # Editor directories and files

@@ -2,8 +2,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, type LoginFormValues } from '@/schemas/login'
 import { useAuthStore } from '@/stores/authStore'
+import { useApiError } from '@/hooks/useApiError'
 
-export function LoginForm() {
+export function LoginForm({ onSuccess }: { onSuccess?: () => void }) {
+    const handleError = useApiError();
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
         resolver: zodResolver(loginSchema),
     });
@@ -12,8 +14,9 @@ export function LoginForm() {
     const onSubmit = handleSubmit(async (values) => {
         try {
             await login(values.email, values.password);
-        } catch {
-            // TODO(#014): surface error via toast
+            onSuccess?.();
+        } catch (error) {
+            handleError(error, 'Could not sign in. Check your credentials.');
         }
     });
 

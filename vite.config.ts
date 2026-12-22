@@ -15,6 +15,11 @@ export default defineConfig({
   server: {
     proxy: {
       '/auth': 'http://localhost:8000',
+      '/morning-notes': 'http://localhost:8000',
+      '/pipeline': 'http://localhost:8000',
+      '/me': 'http://localhost:8000',
+      '/admin': 'http://localhost:8000',
+      '/health': 'http://localhost:8000',
     },
   },
   test: {

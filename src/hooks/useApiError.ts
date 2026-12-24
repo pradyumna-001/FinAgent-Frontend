@@ -4,7 +4,8 @@ import { useAddToast } from '@/stores/uiStore';
 
 export type HandleError = (error: unknown, defaultMessage?: string) => ApiError | null;
 
-function toApiError(error: unknown): ApiError | null {
+/** Normalize any thrown value to an ApiError, or null when it is not one. */
+export function toApiError(error: unknown): ApiError | null {
     if (error instanceof ApiError) return error;
     if (axios.isAxiosError(error)) return ApiError.fromResponse(error);
     return null;

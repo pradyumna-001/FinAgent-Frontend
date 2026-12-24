@@ -52,6 +52,12 @@
   }
 }
 
+/*
+ * Template element rules live in the base layer so Tailwind utilities
+ * (utilities layer) can override them per component — unlayered rules
+ * would win over every utility (h1 size, p margin, #root centering).
+ */
+@layer base {
 #root {
   width: 1126px;
   max-width: 100%;
@@ -110,4 +116,5 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
 }

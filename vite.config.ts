@@ -28,6 +28,11 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     coverage: {
+      // The CI workflow runs plain `vitest run`; enabling coverage under CI
+      // makes that run enforce the thresholds below and print the text
+      // report in the CI log. Local runs stay fast unless --coverage (or
+      // `npm run test:coverage`) is passed explicitly.
+      enabled: process.env.CI === 'true',
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary', 'lcov'],
       reportsDirectory: './coverage',

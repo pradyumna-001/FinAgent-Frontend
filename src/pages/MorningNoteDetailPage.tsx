@@ -152,7 +152,7 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
                     justification — it feeds back into the analysis.
                 </p>
                 <div className="mt-4">
-                    <FeedbackButton noteId={note.id} noteStatus={note.status} />
+                    <FeedbackButton key={note.id} noteId={note.id} noteStatus={note.status} />
                 </div>
                 {note.status !== 'completed' && (
                     <p className="mt-3 text-sm text-[var(--text)]">

@@ -53,6 +53,13 @@ describe('FeedbackModal', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    it('closes on Escape while idle (shared Modal shell)', async () => {
+        const onClose = vi.fn();
+        renderWithClient(<FeedbackModal noteId={9} onClose={onClose} />);
+        await userEvent.keyboard('{Escape}');
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('maps server 422 details onto fields', async () => {
         mockCreate.mockRejectedValue(
             new ApiError(422, 'VALIDATION_ERROR', 'Invalid', { justification: ['Server says too vague'] }),

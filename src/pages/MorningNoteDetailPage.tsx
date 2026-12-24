@@ -4,6 +4,8 @@ import { NoteBody } from '@/components/morning-notes/NoteBody';
 import { PipelineProgress } from '@/components/morning-notes/PipelineProgress';
 import { QueryError } from '@/components/morning-notes/QueryError';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
+import { EmptyState } from '@/components/ui/empty-state/EmptyState';
+import { Skeleton } from '@/components/ui/skeleton/Skeleton';
 import { toApiError } from '@/hooks/useApiError';
 import { useMorningNote } from '@/hooks/useMorningNotes';
 import { useNotePipelineStream } from '@/hooks/useNotePipelineStream';
@@ -41,23 +43,20 @@ export function MorningNoteDetailPage() {
             </Link>
 
             {!validId ? (
-                <div className="mt-8 rounded-xl border border-[var(--border)] bg-[var(--social-bg)] px-5 py-8">
-                    <p className="font-semibold text-[var(--text-h)]">Note not found.</p>
-                    <p className="mt-1 text-sm text-[var(--text)]">
-                        This link does not point to a morning note.
-                    </p>
-                </div>
+                <EmptyState
+                    className="mt-8"
+                    title="Note not found."
+                    description="This link does not point to a morning note."
+                />
             ) : noteQuery.isPending ? (
                 <NoteDetailSkeleton />
             ) : noteQuery.isError ? (
                 <div className="mt-8">
                     {toApiError(noteQuery.error)?.isNotFound ? (
-                        <div className="rounded-xl border border-[var(--border)] bg-[var(--social-bg)] px-5 py-8">
-                            <p className="font-semibold text-[var(--text-h)]">Note not found.</p>
-                            <p className="mt-1 text-sm text-[var(--text)]">
-                                This note does not exist or is not available to your account.
-                            </p>
-                        </div>
+                        <EmptyState
+                            title="Note not found."
+                            description="This note does not exist or is not available to your account."
+                        />
                     ) : (
                         <QueryError
                             title="Could not load this morning note."
@@ -245,19 +244,19 @@ function MetaList({ title, rows }: { title: string; rows: LabelValueRow[] }) {
 
 function NoteDetailSkeleton() {
     return (
-        <div aria-busy="true" aria-label="Loading morning note" className="mt-8 animate-pulse">
-            <div className="h-8 w-1/2 rounded bg-[var(--border)]" />
-            <div className="mt-3 h-4 w-1/3 rounded bg-[var(--border)]" />
+        <div aria-busy="true" aria-label="Loading morning note" className="mt-8">
+            <Skeleton className="h-8 w-1/2" />
+            <Skeleton className="mt-3 h-4 w-1/3" />
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
                 <div className="h-28 rounded-xl border border-[var(--border)]" />
                 <div className="h-28 rounded-xl border border-[var(--border)]" />
             </div>
             <div className="mt-10 space-y-3">
-                <div className="h-4 w-full rounded bg-[var(--border)]" />
-                <div className="h-4 w-full rounded bg-[var(--border)]" />
-                <div className="h-4 w-4/5 rounded bg-[var(--border)]" />
-                <div className="h-4 w-full rounded bg-[var(--border)]" />
-                <div className="h-4 w-3/5 rounded bg-[var(--border)]" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/5" />
             </div>
         </div>
     );

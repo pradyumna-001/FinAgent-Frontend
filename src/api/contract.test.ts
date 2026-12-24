@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { client } from './client';
 import { getMe, login } from './auth';
+import { listPortfolios } from './portfolios';
 import {
     createFeedback,
     getMorningNote,
@@ -16,6 +17,7 @@ import type {
     MorningNoteDetail,
     MorningNoteListItem,
     PipelineEvent,
+    Portfolio,
     TriggerResponse,
 } from '@/types/api';
 
@@ -122,6 +124,14 @@ const triggerFixture: TriggerResponse = {
     tickers_count: 3,
     status: 'pending',
 };
+
+// ASSUMED contract: GET /portfolios does not exist on backend main yet
+// (open backend issue "Portfolios endpoint for the trigger flow" specifies
+// an auth-scoped list of { id, name, tickers }). This fixture pins the
+// expected shape so drift is caught when the endpoint lands.
+const portfoliosFixture: Portfolio[] = [
+    { id: 10, name: 'Main portfolio', tickers: ['PETR4', 'VALE3'] },
+];
 
 const feedbackFixture: FeedbackResponse = {
     id: 7,
@@ -251,6 +261,15 @@ describe('morning note services', () => {
 
         expect(captured[0].data).toEqual({ manager_id: 1, portfolio_id: 1 });
         expect(result.status).toBe('pending');
+    });
+
+    it('listPortfolios reads the assumed portfolios contract', async () => {
+        const captured = stubAdapter({ 'GET /portfolios': portfoliosFixture });
+
+        const result = await listPortfolios();
+
+        expect(captured[0].url).toBe('/portfolios');
+        expect(result).toEqual(portfoliosFixture);
     });
 
     it('createFeedback posts to the note feedback route', async () => {

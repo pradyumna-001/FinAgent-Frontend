@@ -1,6 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryError } from '@/components/morning-notes/QueryError';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
+import { EmptyState } from '@/components/ui/empty-state/EmptyState';
+import { Skeleton } from '@/components/ui/skeleton/Skeleton';
 import { useMorningNotes } from '@/hooks/useMorningNotes';
 import { useAuthStore } from '@/stores/authStore';
 import type { MorningNoteListItem } from '@/types/api';
@@ -57,12 +59,10 @@ export function HomePage() {
                         onRetry={() => void notesQuery.refetch()}
                     />
                 ) : notesQuery.data.length === 0 ? (
-                    <div className="rounded-xl border border-[var(--border)] bg-[var(--social-bg)] px-5 py-8">
-                        <p className="font-semibold text-[var(--text-h)]">No morning notes yet.</p>
-                        <p className="mt-1 text-sm text-[var(--text)]">
-                            When a note is generated for your portfolio, it will appear here.
-                        </p>
-                    </div>
+                    <EmptyState
+                        title="No morning notes yet."
+                        description="When a note is generated for your portfolio, it will appear here."
+                    />
                 ) : (
                     <ul className="space-y-3">
                         {notesQuery.data.map((note) => (
@@ -114,12 +114,12 @@ function NoteListSkeleton() {
             {[0, 1, 2].map((index) => (
                 <div
                     key={index}
-                    className="animate-pulse rounded-xl border border-[var(--border)] px-5 py-4"
+                    className="rounded-xl border border-[var(--border)] px-5 py-4"
                 >
-                    <div className="h-4 w-1/3 rounded bg-[var(--border)]" />
-                    <div className="mt-3 h-3 w-1/4 rounded bg-[var(--border)]" />
-                    <div className="mt-3 h-3 w-full rounded bg-[var(--border)]" />
-                    <div className="mt-2 h-3 w-2/3 rounded bg-[var(--border)]" />
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="mt-3 h-3 w-1/4" />
+                    <Skeleton className="mt-3 h-3 w-full" />
+                    <Skeleton className="mt-2 h-3 w-2/3" />
                 </div>
             ))}
         </div>

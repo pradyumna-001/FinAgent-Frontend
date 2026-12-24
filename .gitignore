@@ -28,3 +28,6 @@ github-issues/
 *.njsproj
 *.sln
 *.sw?
+
+# Coverage reports
+coverage

@@ -4,6 +4,7 @@ import { NoteBody } from '@/components/morning-notes/NoteBody';
 import { PipelineProgress } from '@/components/morning-notes/PipelineProgress';
 import { QueryError } from '@/components/morning-notes/QueryError';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
+import { SkipLink } from '@/components/ui/skip-link/SkipLink';
 import { EmptyState } from '@/components/ui/empty-state/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton/Skeleton';
 import { toApiError } from '@/hooks/useApiError';
@@ -34,13 +35,19 @@ export function MorningNoteDetailPage() {
     const noteQuery = useMorningNote(noteId);
 
     return (
-        <main className="mx-auto w-full max-w-3xl px-4 py-6 text-left sm:px-6 sm:py-10">
+        <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-3xl px-4 py-6 text-left outline-none sm:px-6 sm:py-10"
+        >
+            <SkipLink />
             <Link
                 to="/"
-                className="text-sm font-medium text-[var(--accent)] no-underline hover:underline"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent)] no-underline hover:underline"
             >
-                ← Morning notes
+                <span aria-hidden="true">←&nbsp;</span>Morning notes
             </Link>
+            {!noteQuery.data && <h1 className="sr-only">Morning note</h1>}
 
             {!validId ? (
                 <EmptyState
@@ -123,8 +130,8 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
             ) : null}
 
             {recommendations.length > 0 && (
-                <section aria-label="Recommendations" className="mt-8">
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text)]">
+                <section aria-labelledby="recommendations-heading" className="mt-8">
+                    <h2 id="recommendations-heading" className="text-sm font-semibold uppercase tracking-wide text-[var(--text)]">
                         Recommendations
                     </h2>
                     <ul className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -137,24 +144,36 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
                 </section>
             )}
 
-            <section aria-label="Note" className="mt-10 max-w-prose">
+            <section aria-labelledby="note-heading" className="mt-10 max-w-prose">
+                <h2 id="note-heading" className="sr-only">
+                    Note
+                </h2>
                 <NoteBody text={note.note_text} />
             </section>
 
             <section
-                aria-label="Feedback"
+                aria-labelledby="feedback-heading"
                 className="mt-12 rounded-xl border border-[var(--border)] bg-[var(--social-bg)] px-5 py-5"
             >
-                <h2 className="text-base font-semibold text-[var(--text-h)]">Your feedback</h2>
+                <h2 id="feedback-heading" className="text-base font-semibold text-[var(--text-h)]">
+                    Your feedback
+                </h2>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--text)]">
                     Agree or disagree with this call? Record your own call and
                     justification — it feeds back into the analysis.
                 </p>
                 <div className="mt-4">
-                    <FeedbackButton key={note.id} noteId={note.id} noteStatus={note.status} />
+                    <FeedbackButton
+                        key={note.id}
+                        noteId={note.id}
+                        noteStatus={note.status}
+                        describedById={
+                            note.status !== 'completed' ? 'feedback-availability' : undefined
+                        }
+                    />
                 </div>
                 {note.status !== 'completed' && (
-                    <p className="mt-3 text-sm text-[var(--text)]">
+                    <p id="feedback-availability" className="mt-3 text-sm text-[var(--text)]">
                         Feedback is available once the note is completed.
                     </p>
                 )}
@@ -162,9 +181,12 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
 
             {(confidence.length > 0 || freshness.length > 0 || flags.length > 0) && (
                 <section
-                    aria-label="Note details"
+                    aria-labelledby="note-details-heading"
                     className="mt-12 space-y-6 border-t border-[var(--border)] pt-6"
                 >
+                    <h2 id="note-details-heading" className="sr-only">
+                        Note details
+                    </h2>
                     {confidence.length > 0 && (
                         <MetaList title="Confidence" rows={confidence} />
                     )}
@@ -173,9 +195,9 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
                     )}
                     {flags.length > 0 && (
                         <div>
-                            <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text)]">
+                            <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--text)]">
                                 Flags
-                            </h2>
+                            </h3>
                             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--text)]">
                                 {flags.map((flag, index) => (
                                     <li key={index}>{flag}</li>
@@ -227,9 +249,9 @@ function RecommendationCard({ row }: { row: RecommendationRow }) {
 function MetaList({ title, rows }: { title: string; rows: LabelValueRow[] }) {
     return (
         <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--text)]">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-[var(--text)]">
                 {title}
-            </h2>
+            </h3>
             <dl className="mt-2 space-y-1 text-sm">
                 {rows.map((row) => (
                     <div key={row.label} className="flex flex-wrap justify-between gap-x-4">
@@ -244,7 +266,7 @@ function MetaList({ title, rows }: { title: string; rows: LabelValueRow[] }) {
 
 function NoteDetailSkeleton() {
     return (
-        <div aria-busy="true" aria-label="Loading morning note" className="mt-8">
+        <div role="status" aria-busy="true" aria-label="Loading morning note" className="mt-8">
             <Skeleton className="h-8 w-1/2" />
             <Skeleton className="mt-3 h-4 w-1/3" />
             <div className="mt-8 grid gap-3 sm:grid-cols-2">

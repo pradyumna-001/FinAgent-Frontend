@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/stores/authStore';
 import type { MorningNoteListItem } from '@/types/api';
@@ -10,9 +10,12 @@ import { HomePage } from './HomePage';
 vi.mock('@/api/morningNotes', () => ({
     listMorningNotes: vi.fn(),
     getMorningNote: vi.fn(),
+    triggerPipeline: vi.fn(),
 }));
+vi.mock('@/api/portfolios', () => ({ listPortfolios: vi.fn() }));
 
-import { listMorningNotes } from '@/api/morningNotes';
+import { listMorningNotes, triggerPipeline } from '@/api/morningNotes';
+import { listPortfolios } from '@/api/portfolios';
 
 const notesFixture: MorningNoteListItem[] = [
     {
@@ -97,5 +100,48 @@ describe('HomePage morning-note list', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
         expect(await screen.findByText('Petrobras')).toBeInTheDocument();
         expect(listMorningNotes).toHaveBeenCalledTimes(2);
+    });
+    it('generates a note from the list and navigates to its detail', async () => {
+        vi.mocked(listMorningNotes).mockResolvedValue(notesFixture);
+        // Assumed GET /portfolios contract fixture (endpoint pending backend).
+        vi.mocked(listPortfolios).mockResolvedValue([
+            { id: 10, name: 'Main portfolio', tickers: ['PETR4', 'VALE3'] },
+        ]);
+        vi.mocked(triggerPipeline).mockResolvedValue({
+            pipeline_run_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+            morning_note_id: 44,
+            portfolio_id: 10,
+            tickers_count: 2,
+            status: 'pending',
+        });
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+        });
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/']}>
+                    <Routes>
+                        <Route path="/" element={<HomePage />} />
+                        <Route path="/notes/:id" element={<p>Note detail stub</p>} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>,
+        );
+
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Generate note' }),
+        );
+        expect(await screen.findByLabelText('Portfolio')).toBeInTheDocument();
+        await userEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'Generate note',
+            }),
+        );
+
+        expect(triggerPipeline).toHaveBeenCalledWith({
+            manager_id: 1,
+            portfolio_id: 10,
+        });
+        expect(await screen.findByText('Note detail stub')).toBeInTheDocument();
     });
 });

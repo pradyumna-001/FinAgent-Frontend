@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryError } from '@/components/morning-notes/QueryError';
+import { TriggerNoteModal } from '@/components/morning-notes/TriggerNoteModal';
+import { triggeredNoteId } from '@/hooks/useTriggerNote';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
 import { EmptyState } from '@/components/ui/empty-state/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton/Skeleton';
 import { useMorningNotes } from '@/hooks/useMorningNotes';
 import { useAuthStore } from '@/stores/authStore';
-import type { MorningNoteListItem } from '@/types/api';
+import type { MorningNoteListItem, TriggerResponse } from '@/types/api';
 import { formatBrtDateTime } from '@/utils/dates';
 import { noteExcerpt, noteTitle } from '@/utils/morningNote';
 
@@ -18,6 +21,17 @@ export function HomePage() {
     const logout = useAuthStore((state) => state.logout);
     const navigate = useNavigate();
     const notesQuery = useMorningNotes();
+    const [triggerOpen, setTriggerOpen] = useState(false);
+
+    const onTriggered = (response: TriggerResponse) => {
+        // Integer id: go straight to the detail screen, where the SSE
+        // stream shows live progress. UUID (backend main today): stay on
+        // the list — it was invalidated and polls while a note generates.
+        const noteId = triggeredNoteId(response);
+        if (noteId !== null) {
+            navigate(`/notes/${noteId}`);
+        }
+    };
 
     const onLogout = () => {
         logout();
@@ -40,14 +54,29 @@ export function HomePage() {
                         </p>
                     )}
                 </div>
-                <button
-                    type="button"
-                    onClick={onLogout}
-                    className="shrink-0 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--text-h)]"
-                >
-                    Sign out
-                </button>
+                <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row">
+                    <button
+                        type="button"
+                        onClick={() => setTriggerOpen(true)}
+                        className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white"
+                    >
+                        Generate note
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onLogout}
+                        className="shrink-0 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--text-h)]"
+                    >
+                        Sign out
+                    </button>
+                </div>
             </header>
+            {triggerOpen && (
+                <TriggerNoteModal
+                    onClose={() => setTriggerOpen(false)}
+                    onTriggered={onTriggered}
+                />
+            )}
 
             <section className="mt-8" aria-label="Morning notes">
                 {notesQuery.isPending ? (

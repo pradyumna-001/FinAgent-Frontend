@@ -14,11 +14,14 @@ const FOCUSABLE_SELECTOR =
  */
 export function Modal({
     label,
+    labelledById,
     onClose,
     dismissible = true,
     children,
 }: {
     label: string;
+    /** Id of the visible heading naming the dialog; preferred over label. */
+    labelledById?: string;
     onClose: () => void;
     dismissible?: boolean;
     children: ReactNode;
@@ -62,7 +65,12 @@ export function Modal({
         }
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (!focusable.includes(document.activeElement as HTMLElement)) {
+            // Focus sits on the panel itself (e.g. after clicking the
+            // heading): Tab must re-enter the cycle, not leave the dialog.
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && document.activeElement === first) {
             event.preventDefault();
             last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -75,7 +83,8 @@ export function Modal({
         <div
             role="dialog"
             aria-modal="true"
-            aria-label={label}
+            aria-label={labelledById ? undefined : label}
+            aria-labelledby={labelledById}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
             onKeyDown={handleKeyDown}
             onClick={(event) => {
@@ -87,7 +96,7 @@ export function Modal({
             <div
                 ref={panelRef}
                 tabIndex={-1}
-                className="w-full max-w-md rounded-lg bg-[var(--bg)] p-6 shadow-xl outline-none"
+                className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg bg-[var(--bg)] p-6 shadow-xl outline-none"
             >
                 {children}
             </div>

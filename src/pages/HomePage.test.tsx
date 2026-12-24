@@ -70,7 +70,9 @@ describe('HomePage morning-note list', () => {
         expect(screen.getByText('PETR4 held steady after the risk review.')).toBeInTheDocument();
 
         const links = screen.getAllByRole('link');
+        // Skip link first (keyboard shortcut to main), then the note cards.
         expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            '#main-content',
             '/notes/42',
             '/notes/43',
         ]);

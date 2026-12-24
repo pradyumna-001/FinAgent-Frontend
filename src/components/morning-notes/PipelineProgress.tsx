@@ -44,20 +44,22 @@ export function PipelineProgress({
 
     return (
         <div
-            role={failed ? 'alert' : 'status'}
             className={`mt-6 rounded-xl border px-5 py-4 ${
                 failed
                     ? 'border-[var(--border)] bg-[var(--sell-bg)]'
                     : 'border-[var(--accent-border)] bg-[var(--accent-bg)]'
             }`}
         >
-            <p className="font-semibold text-[var(--text-h)]">{title}</p>
-            <p aria-live="polite" className="mt-1 text-sm text-[var(--text)]">
-                {detail}
-            </p>
+            {/* One live region for the headline state; the step list below
+                is its own polite region so step changes announce without
+                re-reading the whole panel. */}
+            <div role={failed ? 'alert' : 'status'}>
+                <p className="font-semibold text-[var(--text-h)]">{title}</p>
+                <p className="mt-1 text-sm text-[var(--text)]">{detail}</p>
+            </div>
 
             {steps.length > 0 && (
-                <ol aria-label="Pipeline progress" className="mt-4 space-y-2">
+                <ol aria-label="Pipeline progress" aria-live="polite" className="mt-4 space-y-2">
                     {steps.map((step) => (
                         <li key={step.agent} className="flex items-center gap-2.5 text-sm">
                             {step.state === 'completed' ? (
@@ -72,7 +74,7 @@ export function PipelineProgress({
                                     aria-hidden="true"
                                     className="flex h-5 w-5 shrink-0 items-center justify-center"
                                 >
-                                    <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[var(--accent)]" />
+                                    <span className="h-2.5 w-2.5 rounded-full bg-[var(--accent)] motion-safe:animate-pulse" />
                                 </span>
                             )}
                             <span

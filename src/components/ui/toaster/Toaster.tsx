@@ -33,11 +33,11 @@ function ToastItem({ toast }: { toast: Toast }) {
         <div role={role} className={`flex items-center gap-2 rounded-md px-3 py-2 shadow ${TYPE_CLASSES[toast.type]}`}>
             <span>{toast.message}</span>
             {action && (
-                <button type="button" onClick={handleAction}>
+                <button type="button" onClick={handleAction} className="min-h-11 px-2 font-medium underline">
                     {action.label}
                 </button>
             )}
-            <button type="button" aria-label="Dismiss notification" onClick={() => removeToast(toast.id)}>×</button>
+            <button type="button" aria-label="Dismiss notification" onClick={() => removeToast(toast.id)} className="flex min-h-11 min-w-11 items-center justify-center">×</button>
         </div>
     );
 }

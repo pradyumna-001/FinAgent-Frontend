@@ -6,7 +6,7 @@ import { useApiError } from '@/hooks/useApiError';
 import { ApiError } from '@/utils/apiError';
 import { Modal } from '@/components/ui/modal/Modal';
 
-const inputClassName = 'mt-1 block w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--text-h)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-border)] disabled:opacity-60';
+const inputClassName = 'mt-1 block min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--text-h)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-border)] disabled:opacity-60';
 const labelClassName = 'block text-left text-sm font-medium text-[var(--text-h)]';
 const errorClassName = 'mt-1 text-left text-sm text-red-600';
 
@@ -55,35 +55,94 @@ export function FeedbackModal({
     const pending = isSubmitting || feedback.isPending;
 
     return (
-        <Modal label="Feedback on this note" onClose={onClose} dismissible={!pending}>
-            <h2 className="text-left text-lg font-semibold text-[var(--text-h)]">Feedback on this note</h2>
-            <form onSubmit={onSubmit} noValidate className="mt-4 flex w-full flex-col gap-4">
+        <Modal
+            label="Feedback on this note"
+            labelledById="feedback-dialog-heading"
+            onClose={onClose}
+            dismissible={!pending}
+        >
+            <h2
+                id="feedback-dialog-heading"
+                className="text-left text-lg font-semibold text-[var(--text-h)]"
+            >
+                Feedback on this note
+            </h2>
+            <form
+                onSubmit={onSubmit}
+                noValidate
+                aria-busy={pending}
+                className="mt-4 flex w-full flex-col gap-4"
+            >
                 <div>
                     <label htmlFor="feedback-action" className={labelClassName}>Your call</label>
-                    <select id="feedback-action" className={inputClassName} disabled={pending} {...register('action')}>
+                    <select
+                        id="feedback-action"
+                        className={inputClassName}
+                        disabled={pending}
+                        required
+                        {...register('action')}
+                        aria-invalid={errors.action ? true : undefined}
+                        aria-describedby={errors.action ? 'feedback-action-error' : undefined}
+                    >
                         <option value="buy">Buy</option>
                         <option value="sell">Sell</option>
                         <option value="keep">Keep</option>
                     </select>
-                    {errors.action && <p role="alert" className={errorClassName}>{errors.action.message}</p>}
+                    {errors.action && (
+                        <p id="feedback-action-error" role="alert" className={errorClassName}>
+                            {errors.action.message}
+                        </p>
+                    )}
                 </div>
                 <div>
                     <label htmlFor="feedback-justification" className={labelClassName}>Justification</label>
-                    <textarea id="feedback-justification" rows={4} className={inputClassName} disabled={pending} {...register('justification')} />
-                    {errors.justification && <p role="alert" className={errorClassName}>{errors.justification.message}</p>}
+                    <p id="feedback-justification-hint" className="mt-1 text-left text-sm text-[var(--text)]">
+                        10 characters minimum.
+                    </p>
+                    <textarea
+                        id="feedback-justification"
+                        rows={4}
+                        className={inputClassName}
+                        disabled={pending}
+                        required
+                        {...register('justification')}
+                        aria-invalid={errors.justification ? true : undefined}
+                        aria-describedby={
+                            errors.justification
+                                ? 'feedback-justification-hint feedback-justification-error'
+                                : 'feedback-justification-hint'
+                        }
+                    />
+                    {errors.justification && (
+                        <p id="feedback-justification-error" role="alert" className={errorClassName}>
+                            {errors.justification.message}
+                        </p>
+                    )}
                 </div>
                 <div>
                     <label htmlFor="feedback-comment" className={labelClassName}>Comment (optional)</label>
-                    <textarea id="feedback-comment" rows={2} className={inputClassName} disabled={pending} {...register('comment')} />
-                    {errors.comment && <p role="alert" className={errorClassName}>{errors.comment.message}</p>}
+                    <textarea
+                        id="feedback-comment"
+                        rows={2}
+                        className={inputClassName}
+                        disabled={pending}
+                        {...register('comment')}
+                        aria-invalid={errors.comment ? true : undefined}
+                        aria-describedby={errors.comment ? 'feedback-comment-error' : undefined}
+                    />
+                    {errors.comment && (
+                        <p id="feedback-comment-error" role="alert" className={errorClassName}>
+                            {errors.comment.message}
+                        </p>
+                    )}
                 </div>
                 <div className="flex gap-3">
                     <button type="button" onClick={onClose} disabled={pending}
-                        className="flex-1 rounded-md border border-[var(--border)] px-4 py-2 text-base text-[var(--text-h)] disabled:opacity-60">
+                        className="min-h-11 flex-1 rounded-md border border-[var(--border)] px-4 py-2 text-base text-[var(--text-h)] disabled:opacity-60">
                         Cancel
                     </button>
                     <button type="submit" disabled={pending}
-                        className="flex-1 rounded-md bg-[var(--accent)] px-4 py-2 text-base font-medium text-white disabled:opacity-60">
+                        className="min-h-11 flex-1 rounded-md bg-[var(--accent)] px-4 py-2 text-base font-medium text-white disabled:opacity-60">
                         {pending ? 'Sending...' : 'Send feedback'}
                     </button>
                 </div>

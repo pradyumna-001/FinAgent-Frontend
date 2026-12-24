@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MorningNoteDetail } from '@/types/api';
 import { MorningNoteDetailPage } from './MorningNoteDetailPage';
@@ -286,6 +286,48 @@ describe('MorningNoteDetailPage feedback', () => {
         // Error surfaces via the global toast; the form stays for a retry.
         expect(await screen.findByRole('button', { name: 'Send feedback' })).toBeEnabled();
         expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByText('Feedback recorded. Thank you.')).not.toBeInTheDocument();
+    });
+
+    it('does not carry the recorded state over to another note', async () => {
+        vi.mocked(createFeedback).mockResolvedValue({
+            id: 9,
+            created_at: '2026-12-24T12:02:00Z',
+        });
+        vi.mocked(getMorningNote).mockImplementation((id: number) =>
+            Promise.resolve({ ...detailFixture, id }),
+        );
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+        });
+        // Note 43 already cached: navigating to it renders synchronously,
+        // with no loading state to unmount the feedback button.
+        queryClient.setQueryData(['morning-notes', 43], { ...detailFixture, id: 43 });
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/notes/42']}>
+                    <Link to="/notes/43">Next note</Link>
+                    <Routes>
+                        <Route path="/notes/:id" element={<MorningNoteDetailPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>,
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Give feedback' }));
+        await userEvent.selectOptions(screen.getByLabelText(/your call/i), 'buy');
+        await userEvent.type(
+            screen.getByLabelText(/justification/i),
+            'Momentum is stronger than the note suggests',
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Feedback recorded. Thank you.',
+        );
+
+        await userEvent.click(screen.getByRole('link', { name: 'Next note' }));
+
+        expect(await screen.findByRole('button', { name: 'Give feedback' })).toBeEnabled();
         expect(screen.queryByText('Feedback recorded. Thank you.')).not.toBeInTheDocument();
     });
 

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MorningNoteDetail } from '@/types/api';
 import { MorningNoteDetailPage } from './MorningNoteDetailPage';
@@ -10,9 +10,10 @@ import { MorningNoteDetailPage } from './MorningNoteDetailPage';
 vi.mock('@/api/morningNotes', () => ({
     listMorningNotes: vi.fn(),
     getMorningNote: vi.fn(),
+    createFeedback: vi.fn(),
 }));
 
-import { getMorningNote } from '@/api/morningNotes';
+import { createFeedback, getMorningNote } from '@/api/morningNotes';
 
 const detailFixture: MorningNoteDetail = {
     id: 42,
@@ -216,4 +217,132 @@ describe('MorningNoteDetailPage', () => {
             await screen.findByRole('heading', { name: 'Portfolio note' }),
         ).toBeInTheDocument();
     });
+});
+
+describe('MorningNoteDetailPage feedback', () => {
+    async function openFeedbackModal() {
+        vi.mocked(getMorningNote).mockResolvedValue(detailFixture);
+        renderDetail();
+        const button = await screen.findByRole('button', { name: 'Give feedback' });
+        expect(button).toBeEnabled();
+        await userEvent.click(button);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        await userEvent.selectOptions(screen.getByLabelText(/your call/i), 'buy');
+        await userEvent.type(
+            screen.getByLabelText(/justification/i),
+            'Momentum is stronger than the note suggests',
+        );
+    }
+
+    it('records feedback for the note and shows the success state', async () => {
+        vi.mocked(createFeedback).mockResolvedValue({
+            id: 7,
+            created_at: '2026-12-24T12:00:00Z',
+        });
+        await openFeedbackModal();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+        expect(createFeedback).toHaveBeenCalledWith(42, {
+            action: 'buy',
+            justification: 'Momentum is stronger than the note suggests',
+            comment: null,
+        });
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('Feedback recorded. Thank you.');
+    });
+
+    it('shows the loading state while feedback is being sent', async () => {
+        let resolveFeedback: (value: { id: number; created_at: string }) => void = () => {};
+        vi.mocked(createFeedback).mockReturnValue(
+            new Promise((resolve) => {
+                resolveFeedback = resolve;
+            }),
+        );
+        await openFeedbackModal();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+        const sending = await screen.findByRole('button', { name: 'Sending...' });
+        expect(sending).toBeDisabled();
+        expect(screen.getByLabelText(/justification/i)).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+
+        resolveFeedback({ id: 8, created_at: '2026-12-24T12:01:00Z' });
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Feedback recorded. Thank you.',
+        );
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('keeps the modal open and shows no success state when sending fails', async () => {
+        vi.mocked(createFeedback).mockRejectedValue(
+            httpError(500, { code: 'INTERNAL_ERROR', message: 'Boom' }),
+        );
+        await openFeedbackModal();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+        // Error surfaces via the global toast; the form stays for a retry.
+        expect(await screen.findByRole('button', { name: 'Send feedback' })).toBeEnabled();
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByText('Feedback recorded. Thank you.')).not.toBeInTheDocument();
+    });
+
+    it('does not carry the recorded state over to another note', async () => {
+        vi.mocked(createFeedback).mockResolvedValue({
+            id: 9,
+            created_at: '2026-12-24T12:02:00Z',
+        });
+        vi.mocked(getMorningNote).mockImplementation((id: number) =>
+            Promise.resolve({ ...detailFixture, id }),
+        );
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+        });
+        // Note 43 already cached: navigating to it renders synchronously,
+        // with no loading state to unmount the feedback button.
+        queryClient.setQueryData(['morning-notes', 43], { ...detailFixture, id: 43 });
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/notes/42']}>
+                    <Link to="/notes/43">Next note</Link>
+                    <Routes>
+                        <Route path="/notes/:id" element={<MorningNoteDetailPage />} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>,
+        );
+
+        await userEvent.click(await screen.findByRole('button', { name: 'Give feedback' }));
+        await userEvent.selectOptions(screen.getByLabelText(/your call/i), 'buy');
+        await userEvent.type(
+            screen.getByLabelText(/justification/i),
+            'Momentum is stronger than the note suggests',
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Feedback recorded. Thank you.',
+        );
+
+        await userEvent.click(screen.getByRole('link', { name: 'Next note' }));
+
+        expect(await screen.findByRole('button', { name: 'Give feedback' })).toBeEnabled();
+        expect(screen.queryByText('Feedback recorded. Thank you.')).not.toBeInTheDocument();
+    });
+
+    it.each(['pending', 'generating', 'failed'] as const)(
+        'disables feedback with a visible hint for a %s note',
+        async (status) => {
+            vi.mocked(getMorningNote).mockResolvedValue({ ...detailFixture, status });
+            renderDetail();
+
+            expect(
+                await screen.findByRole('button', { name: 'Give feedback' }),
+            ).toBeDisabled();
+            expect(
+                screen.getByText('Feedback is available once the note is completed.'),
+            ).toBeInTheDocument();
+        },
+    );
 });

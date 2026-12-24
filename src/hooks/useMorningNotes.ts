@@ -14,7 +14,10 @@ function isInFlight(status: string | undefined): boolean {
 
 /**
  * GET /morning-notes. While any note is still being generated the list
- * refreshes itself every 10s; the live SSE stream is a later slice.
+ * refreshes itself every 10s. The list deliberately does not open SSE
+ * streams: the backend queue has a single consumer per run, so a list
+ * subscription would steal events from the detail screen, which is
+ * where live progress lives (useNotePipelineStream).
  */
 export function useMorningNotes() {
     return useQuery<MorningNoteListItem[]>({
@@ -28,7 +31,9 @@ export function useMorningNotes() {
 /**
  * GET /morning-notes/{id}. Disabled for a non-positive/non-integer id
  * (bad route param). Polls every 5s while the note is pending or
- * generating so the screen settles on its own when generation ends.
+ * generating: the SSE stream (useNotePipelineStream) shows live steps,
+ * but events are not replayed, so polling is the safety net that
+ * settles the screen even if the terminal event was missed.
  */
 export function useMorningNote(noteId: number) {
     const valid = Number.isInteger(noteId) && noteId > 0;

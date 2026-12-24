@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -12,6 +12,38 @@ vi.mock('@/api/morningNotes', () => ({
     getMorningNote: vi.fn(),
     createFeedback: vi.fn(),
 }));
+
+// The live pipeline stream: capture subscribeSse options and drive them
+// like the real fetch-based SSE client would.
+vi.mock('@/api/sse', () => ({
+    subscribeSse: vi.fn(),
+    SseConnectionError: class SseConnectionError extends Error {
+        status?: number;
+        constructor(message: string, status?: number) {
+            super(message);
+            this.name = 'SseConnectionError';
+            this.status = status;
+        }
+    },
+}));
+
+import { SseConnectionError, subscribeSse, type SseClientOptions } from '@/api/sse';
+
+let streamOptions: SseClientOptions<unknown> | null = null;
+let streamClose: ReturnType<typeof vi.fn<() => void>>;
+
+function mockStream() {
+    streamOptions = null;
+    streamClose = vi.fn();
+    vi.mocked(subscribeSse).mockImplementation((_url, options) => {
+        streamOptions = options as SseClientOptions<unknown>;
+        return { close: streamClose };
+    });
+}
+
+function emitStream(data: unknown) {
+    act(() => streamOptions?.onEvent({ type: 'message', data }));
+}
 
 import { createFeedback, getMorningNote } from '@/api/morningNotes';
 
@@ -71,6 +103,7 @@ function renderDetail(path = '/notes/42') {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    mockStream();
 });
 
 describe('MorningNoteDetailPage', () => {
@@ -164,7 +197,11 @@ describe('MorningNoteDetailPage', () => {
             renderDetail();
 
             expect(
-                await screen.findByText('This note is still being generated.'),
+                await screen.findByText(
+                    status === 'pending'
+                        ? 'This note is queued for generation.'
+                        : 'This note is still being generated.',
+                ),
             ).toBeInTheDocument();
             expect(screen.getByText('No note text yet.')).toBeInTheDocument();
         },
@@ -345,4 +382,121 @@ describe('MorningNoteDetailPage feedback', () => {
             ).toBeInTheDocument();
         },
     );
+
+    describe('live pipeline stream (SSE)', () => {
+        const generatingFixture = {
+            ...detailFixture,
+            status: 'generating' as const,
+            note_text: '',
+            recommendations: {},
+        };
+
+        it('shows live pipeline steps as events arrive', async () => {
+            vi.mocked(getMorningNote).mockResolvedValue(generatingFixture);
+            renderDetail();
+
+            expect(
+                await screen.findByText('Connecting to live progress…'),
+            ).toBeInTheDocument();
+            expect(subscribeSse).toHaveBeenCalledWith(
+                '/morning-notes/42/stream',
+                expect.anything(),
+            );
+
+            act(() => streamOptions?.onOpen?.());
+            emitStream({ event_type: 'agent_started', agent_name: 'macro', timestamp: 't' });
+            emitStream({ event_type: 'agent_completed', agent_name: 'macro', timestamp: 't' });
+            emitStream({ event_type: 'agent_started', agent_name: 'editor', timestamp: 't' });
+
+            expect(screen.getByText('Macro context')).toBeInTheDocument();
+            expect(screen.getByText('Done')).toBeInTheDocument();
+            expect(screen.getByText('Writing the note')).toBeInTheDocument();
+            expect(screen.getByText('Running…')).toBeInTheDocument();
+            expect(screen.getByText('Live progress from the pipeline.')).toBeInTheDocument();
+        });
+
+        it('note_ready closes the stream and refetches the settled note', async () => {
+            vi.mocked(getMorningNote)
+                .mockResolvedValueOnce(generatingFixture)
+                .mockResolvedValue(detailFixture);
+            renderDetail();
+            await screen.findByText('This note is still being generated.');
+
+            emitStream({
+                event_type: 'note_ready',
+                morning_note_id: 42,
+                tickers: ['PETR4'],
+                timestamp: 't',
+            });
+
+            expect(streamClose).toHaveBeenCalledOnce();
+            expect(await screen.findByText('Completed')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Give feedback' })).toBeEnabled();
+        });
+
+        it('shows a legible reconnecting state, then recovers', async () => {
+            vi.mocked(getMorningNote).mockResolvedValue(generatingFixture);
+            renderDetail();
+            await screen.findByText('Connecting to live progress…');
+
+            act(() => streamOptions?.onReconnect?.(1, 1000));
+            expect(
+                screen.getByText(/Connection lost — reconnecting \(attempt 1\)/),
+            ).toBeInTheDocument();
+
+            act(() => streamOptions?.onOpen?.());
+            expect(
+                screen.getByText('Live — waiting for the first pipeline step…'),
+            ).toBeInTheDocument();
+        });
+
+        it('404 (no active run) falls back to the polling copy without alarm', async () => {
+            vi.mocked(getMorningNote).mockResolvedValue(generatingFixture);
+            renderDetail();
+            await screen.findByText('Connecting to live progress…');
+
+            act(() =>
+                streamOptions?.onError?.(
+                    new SseConnectionError('SSE connect failed with status 404', 404),
+                ),
+            );
+
+            expect(
+                screen.getByText('This page refreshes on its own when the note is ready.'),
+            ).toBeInTheDocument();
+        });
+
+        it('exhausted reconnection says live updates are unavailable', async () => {
+            vi.mocked(getMorningNote).mockResolvedValue(generatingFixture);
+            renderDetail();
+            await screen.findByText('Connecting to live progress…');
+
+            act(() => streamOptions?.onError?.(new SseConnectionError('SSE stream ended')));
+
+            expect(
+                screen.getByText(/Live updates are unavailable right now\./),
+            ).toBeInTheDocument();
+        });
+
+        it('pipeline_failed shows the failure state', async () => {
+            vi.mocked(getMorningNote).mockResolvedValue(generatingFixture);
+            renderDetail();
+            await screen.findByText('Connecting to live progress…');
+
+            emitStream({ event_type: 'pipeline_failed', agent_name: 'editor', timestamp: 't' });
+
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'Generation of this note failed.',
+            );
+            expect(streamClose).toHaveBeenCalledOnce();
+        });
+
+        it('does not open a stream for a completed note', async () => {
+            vi.mocked(getMorningNote).mockResolvedValue(detailFixture);
+            renderDetail();
+
+            expect(await screen.findByText('Completed')).toBeInTheDocument();
+            expect(subscribeSse).not.toHaveBeenCalled();
+        });
+    });
 });

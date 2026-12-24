@@ -27,7 +27,7 @@ export function QueryError({
             <button
                 type="button"
                 onClick={onRetry}
-                className="mt-4 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white"
+                className="mt-4 rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--on-accent)]"
             >
                 Try again
             </button>

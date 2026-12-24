@@ -8,7 +8,7 @@ import { Modal } from '@/components/ui/modal/Modal';
 
 const inputClassName = 'mt-1 block w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--text-h)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-border)] disabled:opacity-60';
 const labelClassName = 'block text-left text-sm font-medium text-[var(--text-h)]';
-const errorClassName = 'mt-1 text-left text-sm text-red-600';
+const errorClassName = 'mt-1 text-left text-sm text-[var(--sell)]';
 
 export function FeedbackModal({
     noteId,
@@ -83,7 +83,7 @@ export function FeedbackModal({
                         Cancel
                     </button>
                     <button type="submit" disabled={pending}
-                        className="flex-1 rounded-md bg-[var(--accent)] px-4 py-2 text-base font-medium text-white disabled:opacity-60">
+                        className="flex-1 rounded-md bg-[var(--accent)] px-4 py-2 text-base font-medium text-[var(--on-accent)] disabled:opacity-60">
                         {pending ? 'Sending...' : 'Send feedback'}
                     </button>
                 </div>

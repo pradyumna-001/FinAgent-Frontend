@@ -19,7 +19,7 @@ export function LoginPage() {
     }
 
     return (
-        <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-4">
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4">
             <h1>FinAgent</h1>
             {expired && <p role="status">Your session expired. Sign in again.</p>}
             <LoginForm onSuccess={() => navigate(returnPath, { replace: true })} />

@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { FeedbackButton } from '@/components/feedback/FeedbackButton';
 import { NoteBody } from '@/components/morning-notes/NoteBody';
 import { QueryError } from '@/components/morning-notes/QueryError';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
@@ -142,6 +143,25 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
 
             <section aria-label="Note" className="mt-10 max-w-prose">
                 <NoteBody text={note.note_text} />
+            </section>
+
+            <section
+                aria-label="Feedback"
+                className="mt-12 rounded-xl border border-[var(--border)] bg-[var(--social-bg)] px-5 py-5"
+            >
+                <h2 className="text-base font-semibold text-[var(--text-h)]">Your feedback</h2>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--text)]">
+                    Agree or disagree with this call? Record your own call and
+                    justification — it feeds back into the analysis.
+                </p>
+                <div className="mt-4">
+                    <FeedbackButton noteId={note.id} noteStatus={note.status} />
+                </div>
+                {note.status !== 'completed' && (
+                    <p className="mt-3 text-sm text-[var(--text)]">
+                        Feedback is available once the note is completed.
+                    </p>
+                )}
             </section>
 
             {(confidence.length > 0 || freshness.length > 0 || flags.length > 0) && (

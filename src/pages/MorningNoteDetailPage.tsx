@@ -1,10 +1,12 @@
 import { Link, useParams } from 'react-router-dom';
 import { FeedbackButton } from '@/components/feedback/FeedbackButton';
 import { NoteBody } from '@/components/morning-notes/NoteBody';
+import { PipelineProgress } from '@/components/morning-notes/PipelineProgress';
 import { QueryError } from '@/components/morning-notes/QueryError';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
 import { toApiError } from '@/hooks/useApiError';
 import { useMorningNote } from '@/hooks/useMorningNotes';
+import { useNotePipelineStream } from '@/hooks/useNotePipelineStream';
 import type { MorningNoteDetail } from '@/types/api';
 import { formatBrtDateTime } from '@/utils/dates';
 import {
@@ -72,6 +74,8 @@ export function MorningNoteDetailPage() {
 }
 
 function NoteDetail({ note }: { note: MorningNoteDetail }) {
+    const inFlight = note.status === 'pending' || note.status === 'generating';
+    const pipelineStream = useNotePipelineStream(note.id, inFlight);
     const recommendations = normalizeRecommendations(note);
     const confidence = normalizeConfidenceScores(note.confidence_scores);
     const freshness = normalizeDataFreshness(note.data_freshness, formatBrtDateTime);
@@ -100,18 +104,11 @@ function NoteDetail({ note }: { note: MorningNoteDetail }) {
                 </p>
             </header>
 
-            {note.status === 'pending' || note.status === 'generating' ? (
-                <div
-                    role="status"
-                    className="mt-6 rounded-xl border border-[var(--accent-border)] bg-[var(--accent-bg)] px-5 py-4"
-                >
-                    <p className="font-semibold text-[var(--text-h)]">
-                        This note is still being generated.
-                    </p>
-                    <p className="mt-1 text-sm text-[var(--text)]">
-                        This page refreshes on its own when the note is ready.
-                    </p>
-                </div>
+            {inFlight ? (
+                <PipelineProgress
+                    status={note.status === 'pending' ? 'pending' : 'generating'}
+                    stream={pipelineStream}
+                />
             ) : note.status === 'failed' ? (
                 <div
                     role="alert"

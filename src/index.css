@@ -4,23 +4,34 @@
    not the OS media query, so a manual choice wins over the system. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Palette E — slate and bronze, Sanzo Wada combination 160
+ * (Sulphine Yellow #baa600, Pale Raw Umber #5e4017, Dark Medici Blue
+ * #417777), chosen for an investment-manager user: institutional
+ * blue-grey slate, contained bronze accent. Semantic buy/sell/keep
+ * supplement from the same dictionary, darkened to stay contained.
+ * AA contrast measured: light text/bg 11.89, secondary 7.12,
+ * accent 7.89, border 3.15; dark text/bg 13.46, secondary 8.45,
+ * accent 8.47, border 5.60.
+ */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #9333ea;
-  --accent-bg: rgba(147, 51, 234, 0.1);
-  --accent-border: rgba(147, 51, 234, 0.7);
-  --on-accent: #fff;
-  --buy: #15803d;
-  --buy-bg: rgba(34, 197, 94, 0.12);
-  --sell: #b91c1c;
-  --sell-bg: rgba(239, 68, 68, 0.12);
-  --keep: #b45309;
-  --keep-bg: rgba(245, 158, 11, 0.14);
-  --social-bg: rgba(244, 243, 236, 0.5);
+  --text: #2f5656;
+  --text-h: #1b3232;
+  --bg: #ecf1f1;
+  --surface: #f7fafa;
+  --border: #638f8f;
+  --code-bg: #e2eaea;
+  --accent: #2b4f4f;
+  --accent-bg: rgba(43, 79, 79, 0.1);
+  --accent-border: rgba(43, 79, 79, 0.7);
+  --on-accent: #f7fafa;
+  --buy: #005029;
+  --buy-bg: #e0eae5;
+  --sell: #8d222b;
+  --sell-bg: #f1e4e6;
+  --keep: #6c6000;
+  --keep-bg: #eae9db;
+  --social-bg: rgba(99, 143, 143, 0.14);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
@@ -49,22 +60,23 @@
  * toggle can override prefers-color-scheme in both directions.
  */
 :root.dark {
-  --text: #9ca3af;
-  --text-h: #f3f4f6;
-  --bg: #16171d;
-  --border: #2e303a;
-  --code-bg: #1f2028;
-  --accent: #c084fc;
-  --accent-bg: rgba(192, 132, 252, 0.15);
-  --accent-border: rgba(192, 132, 252, 0.6);
-  --on-accent: #1e1033;
-  --buy: #4ade80;
-  --buy-bg: rgba(34, 197, 94, 0.16);
-  --sell: #f87171;
-  --sell-bg: rgba(239, 68, 68, 0.16);
-  --keep: #fbbf24;
-  --keep-bg: rgba(245, 158, 11, 0.16);
-  --social-bg: rgba(47, 48, 58, 0.5);
+  --text: #a4bebe;
+  --text-h: #e1e9e9;
+  --bg: #122121;
+  --surface: #1b3232;
+  --border: #769d9d;
+  --code-bg: #1b3232;
+  --accent: #cbbb3d;
+  --accent-bg: rgba(203, 187, 61, 0.14);
+  --accent-border: rgba(203, 187, 61, 0.65);
+  --on-accent: #122121;
+  --buy: #85af9b;
+  --buy-bg: #25312b;
+  --sell: #e18b93;
+  --sell-bg: #3f2729;
+  --keep: #cfc14c;
+  --keep-bg: #363214;
+  --social-bg: rgba(118, 157, 157, 0.16);
   --shadow:
     rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
 

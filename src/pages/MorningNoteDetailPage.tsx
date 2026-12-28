@@ -198,7 +198,7 @@ const ACTION_STYLES: Record<RecommendationRow['action'], string> = {
 
 function RecommendationCard({ row }: { row: RecommendationRow }) {
     return (
-        <div className="h-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-4 shadow-[var(--shadow)]">
+        <div className="h-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-[var(--text-h)]">{row.ticker}</p>
                 <span

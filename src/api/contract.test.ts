@@ -72,6 +72,19 @@ const noteDetailFixture: MorningNoteDetail = {
     data_freshness: { prices: '2026-12-21T08:55:00+00:00' },
     flags: [],
     pipeline_run_id: 'run-123',
+    // Per-ticker recommendations (backend PR #212).
+    recommendations: {
+        PETR4: {
+            action: 'keep',
+            justification: 'Position unchanged after risk review.',
+            confidence: 0.72,
+        },
+        VALE3: {
+            action: 'buy',
+            justification: 'Iron ore momentum with contained downside.',
+            confidence: 0.64,
+        },
+    },
     recommendation: {
         action: 'keep',
         confidence: 0.72,
@@ -81,6 +94,24 @@ const noteDetailFixture: MorningNoteDetail = {
     manager_name: 'Gabriel',
     company_ticker: 'PETR4',
     company_name: 'Petrobras',
+};
+
+// Portfolio note: no single company, nested confidence scores, no legacy
+// recommendation — the null-safe shape the detail screen must render.
+const portfolioNoteDetailFixture: MorningNoteDetail = {
+    id: 43,
+    generated_at: '2026-12-21T09:00:00+00:00',
+    note_text: 'Portfolio morning note...',
+    status: 'completed',
+    confidence_scores: { PETR4: { quant: 0.8, risk: 0.6 }, VALE3: { quant: 0.7 } },
+    data_freshness: { prices: '2026-12-21T08:55:00+00:00' },
+    flags: [{ type: 'stale_data', detail: 'VALE3 prices from previous close' }],
+    pipeline_run_id: null,
+    recommendations: {},
+    recommendation: null,
+    manager_name: 'Gabriel',
+    company_ticker: null,
+    company_name: null,
 };
 
 const triggerFixture: TriggerResponse = {
@@ -193,6 +224,24 @@ describe('morning note services', () => {
 
         expect(result.company_ticker).toBe('PETR4');
         expect(result.recommendation?.action).toBe('keep');
+        expect(result.recommendations.PETR4).toEqual({
+            action: 'keep',
+            justification: 'Position unchanged after risk review.',
+            confidence: 0.72,
+        });
+        expect(result.recommendations.VALE3.action).toBe('buy');
+    });
+
+    it('getMorningNote returns a portfolio detail with null company fields', async () => {
+        stubAdapter({ 'GET /morning-notes/43': portfolioNoteDetailFixture });
+
+        const result = await getMorningNote(43);
+
+        expect(result.company_ticker).toBeNull();
+        expect(result.company_name).toBeNull();
+        expect(result.recommendations).toEqual({});
+        expect(result.recommendation).toBeNull();
+        expect(result.confidence_scores.PETR4).toEqual({ quant: 0.8, risk: 0.6 });
     });
 
     it('triggerPipeline posts the trigger payload', async () => {

@@ -41,29 +41,39 @@ export type MorningNoteStatus = 'pending' | 'generating' | 'completed' | 'failed
 
 /**
  * One item of GET /morning-notes (most recent first, limit 50).
- *
- * NOTE: on backend main the list item carries no ticker/company yet.
- * Backend PR #208 (open) adds `ticker` and `company_name`; add them here
- * when that PR merges.
+ * `ticker`/`company_name` come from a LEFT JOIN on companies: null for
+ * notes without a single company (e.g. multi-ticker portfolio notes).
  */
 export interface MorningNoteListItem {
     id: number
     generated_at: string
     note_text: string
     status: MorningNoteStatus
-    // LEFT JOIN companies in the backend list query: null for notes
-    // without a single company (e.g. multi-ticker portfolio notes).
     ticker: string | null
     company_name: string | null
 }
 
 export type RecommendationAction = 'buy' | 'sell' | 'keep'
 
+/** Legacy single recommendation on the detail payload (pre per-ticker). */
 export interface NoteRecommendation {
     action: RecommendationAction
     confidence: number
     justification: string
     created_at: string
+}
+
+/**
+ * One entry of the per-ticker `recommendations` map on the detail payload
+ * (backend PR #212): { PETR4: { action, justification, confidence } }.
+ * The map is stored as JSONB, so consumers must render it defensively —
+ * see normalizeRecommendations in src/utils/morningNote.ts.
+ */
+export interface TickerRecommendation {
+    action: RecommendationAction
+    justification: string
+    /** 0–1. */
+    confidence: number
 }
 
 /** GET /morning-notes/{id} */
@@ -72,16 +82,25 @@ export interface MorningNoteDetail {
     generated_at: string
     note_text: string
     status: MorningNoteStatus
-    /** Per-agent confidence, e.g. { quant: 0.8, risk: 0.6 }. */
-    confidence_scores: Record<string, number>
+    /**
+     * Confidence scores keyed by agent, e.g. { quant: 0.8, risk: 0.6 }.
+     * JSONB in the backend: values may also arrive nested one level
+     * (per ticker or per agent), e.g. { PETR4: { quant: 0.8 } }.
+     * Consumers flatten defensively — see src/utils/morningNote.ts.
+     */
+    confidence_scores: Record<string, number | Record<string, number>>
     /** ISO timestamps keyed by data source. */
     data_freshness: Record<string, string>
     flags: Array<Record<string, string>>
     pipeline_run_id: string | null
+    /** Per-ticker recommendations (backend PR #212); may be empty. */
+    recommendations: Record<string, TickerRecommendation>
+    /** Legacy single recommendation; null when absent. */
     recommendation: NoteRecommendation | null
     manager_name: string
-    company_ticker: string
-    company_name: string
+    /** Null for notes without a single company (portfolio notes). */
+    company_ticker: string | null
+    company_name: string | null
 }
 
 // ---------------------------------------------------------------------------

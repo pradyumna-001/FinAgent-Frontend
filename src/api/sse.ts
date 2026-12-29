@@ -20,8 +20,12 @@ export interface SseEvent<T = unknown> {
 
 export interface SseClientOptions<T = unknown> {
   onEvent: (event: SseEvent<T>) => void
+  /** Called on every successful (re)connection, before events arrive. */
+  onOpen?: () => void
+  /** Called when a reconnect is scheduled; attempt starts at 1. */
+  onReconnect?: (attempt: number, delayMs: number) => void
   /** Called once when reconnection is exhausted or the error is terminal. */
-  onError?: (error: Error) => void
+  onError?: (error: SseConnectionError) => void
   /** Bearer token; defaults to the auth store's current token per attempt. */
   token?: string | null
   /** Maximum reconnection attempts after a drop (default 5). */
@@ -36,6 +40,17 @@ export interface SseClientOptions<T = unknown> {
 
 export interface SseClient {
   close: () => void
+}
+
+/** Terminal/exhausted SSE failure; `status` set when the server answered. */
+export class SseConnectionError extends Error {
+  readonly status?: number
+
+  constructor(message: string, status?: number) {
+    super(message)
+    this.name = 'SseConnectionError'
+    this.status = status
+  }
 }
 
 /** Incremental SSE parser: feed text chunks, get complete events. */
@@ -95,6 +110,8 @@ const TERMINAL_STATUSES = new Set([400, 401, 403, 404])
 export function subscribeSse<T = unknown>(url: string, options: SseClientOptions<T>): SseClient {
   const {
     onEvent,
+    onOpen,
+    onReconnect,
     onError,
     maxRetries = 5,
     baseDelayMs = 1000,
@@ -107,7 +124,7 @@ export function subscribeSse<T = unknown>(url: string, options: SseClientOptions
   let controller: AbortController | null = null
   let retryTimer: ReturnType<typeof setTimeout> | null = null
 
-  const scheduleRetry = (error: Error) => {
+  const scheduleRetry = (error: SseConnectionError) => {
     if (closed) return
     if (attempts >= maxRetries) {
       onError?.(error)
@@ -115,6 +132,7 @@ export function subscribeSse<T = unknown>(url: string, options: SseClientOptions
     }
     const delay = Math.min(baseDelayMs * 2 ** attempts, maxDelayMs)
     attempts += 1
+    onReconnect?.(attempts, delay)
     retryTimer = setTimeout(() => {
       retryTimer = null
       void connect()
@@ -134,7 +152,10 @@ export function subscribeSse<T = unknown>(url: string, options: SseClientOptions
         signal: controller.signal,
       })
       if (!response.ok || !response.body) {
-        const error = new Error(`SSE connect failed with status ${response.status}`)
+        const error = new SseConnectionError(
+          `SSE connect failed with status ${response.status}`,
+          response.status,
+        )
         if (TERMINAL_STATUSES.has(response.status)) {
           if (!closed) onError?.(error)
           return
@@ -143,6 +164,7 @@ export function subscribeSse<T = unknown>(url: string, options: SseClientOptions
         return
       }
       attempts = 0
+      onOpen?.()
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
       const parser = new SseParser()
@@ -154,10 +176,14 @@ export function subscribeSse<T = unknown>(url: string, options: SseClientOptions
         }
       }
       // Stream ended without an explicit close: treat as a drop.
-      scheduleRetry(new Error('SSE stream ended'))
+      scheduleRetry(new SseConnectionError('SSE stream ended'))
     } catch (error) {
       if (closed || (error instanceof DOMException && error.name === 'AbortError')) return
-      scheduleRetry(error instanceof Error ? error : new Error(String(error)))
+      scheduleRetry(
+        error instanceof SseConnectionError
+          ? error
+          : new SseConnectionError(error instanceof Error ? error.message : String(error)),
+      )
     }
   }
 

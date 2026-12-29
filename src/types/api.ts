@@ -153,15 +153,19 @@ export interface FeedbackResponse {
 // ---------------------------------------------------------------------------
 
 export type PipelineAgentName =
+    | 'macro'
     | 'company'
     | 'quant'
     | 'risk'
+    | 'editor'
+    | 'approval_gate'
+    | 'finalize'
+    | 'persist'
     | 'send'
     | 'send_full_note'
     | (string & {})
 
 interface PipelineEventBase {
-    agent_name: PipelineAgentName
     /** ISO 8601 UTC timestamp. */
     timestamp: string
     /** Agents attach extra fields; consumers must tolerate unknown keys. */
@@ -170,18 +174,35 @@ interface PipelineEventBase {
 
 export interface AgentStartedEvent extends PipelineEventBase {
     event_type: 'agent_started'
+    agent_name: PipelineAgentName
 }
 
 export interface AgentCompletedEvent extends PipelineEventBase {
     event_type: 'agent_completed'
+    agent_name: PipelineAgentName
+    confidence_score?: number
 }
 
+/**
+ * Emitted by the editor node. Unlike the agent events it carries no
+ * `agent_name` (verified against app/agents/editor.py on backend main).
+ * The backend does not close the stream afterwards, so the client must.
+ */
 export interface NoteReadyEvent extends PipelineEventBase {
     event_type: 'note_ready'
+    morning_note_id?: number
+    tickers?: string[]
 }
 
+/**
+ * Defensive: the current backend architecture always ends in
+ * `note_ready` and does not emit this (see tests/integration/test_sse.py
+ * on backend main). Handled anyway so a future emitter settles the UI.
+ */
 export interface PipelineFailedEvent extends PipelineEventBase {
     event_type: 'pipeline_failed'
+    agent_name?: PipelineAgentName
+    error?: string
 }
 
 export type PipelineEvent =

@@ -144,7 +144,7 @@ const sseFixtures: PipelineEvent[] = [
         timestamp: '2026-12-21T09:00:20+00:00',
         tickers: ['PETR4'],
     },
-    { event_type: 'note_ready', agent_name: 'send', timestamp: '2026-12-21T09:01:00+00:00' },
+    { event_type: 'note_ready', morning_note_id: 42, tickers: ['PETR4'], timestamp: '2026-12-21T09:01:00+00:00' },
 ];
 
 interface CapturedRequest {

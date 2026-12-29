@@ -62,4 +62,24 @@ describe('FeedbackModal', () => {
         await userEvent.click(screen.getByRole('button', { name: /send feedback/i }));
         expect(await screen.findByText('Server says too vague')).toBeInTheDocument();
     });
+
+    it('shows duplicate (409) inside the modal instead of failing silently', async () => {
+        mockCreate.mockRejectedValue(new ApiError(409, 'CONFLICT', 'Feedback already exists'));
+        const onSuccess = vi.fn();
+        renderWithClient(<FeedbackModal noteId={9} onClose={vi.fn()} onSuccess={onSuccess} />);
+        await userEvent.type(screen.getByLabelText(/justification/i), 'dividend thesis no longer holds');
+        await userEvent.click(screen.getByRole('button', { name: /send feedback/i }));
+        expect(await screen.findByRole('alert')).toHaveTextContent(/already recorded/i);
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(onSuccess).toHaveBeenCalled();
+    });
+
+    it('shows a summary and focuses the field on invalid submit', async () => {
+        renderWithClient(<FeedbackModal noteId={9} onClose={vi.fn()} />);
+        await userEvent.type(screen.getByLabelText(/justification/i), 'short');
+        await userEvent.click(screen.getByRole('button', { name: /send feedback/i }));
+        expect(await screen.findByText(/fix the highlighted fields/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/justification/i)).toHaveFocus();
+        expect(mockCreate).not.toHaveBeenCalled();
+    });
 });

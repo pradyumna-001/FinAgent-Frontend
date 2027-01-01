@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SseParser, subscribeSse, type SseEvent } from './sse'
+import { SseConnectionError, SseParser, subscribeSse, type SseEvent } from './sse'
 
 function streamResponse(chunks: string[], status = 200): Response {
   const encoder = new TextEncoder()
@@ -115,5 +115,45 @@ describe('subscribeSse', () => {
     client.close()
     await vi.advanceTimersByTimeAsync(60000)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports onOpen and onReconnect(attempt, delay) for legible UI states', async () => {
+    vi.useFakeTimers()
+    const fetchImpl = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValue(streamResponse(['data: {"event_type":"note_ready"}\n\n']))
+    const onOpen = vi.fn()
+    const onReconnect = vi.fn()
+    const client = subscribeSse('/morning-notes/42/stream', {
+      token: 'test-token',
+      onEvent: () => {},
+      onOpen,
+      onReconnect,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      baseDelayMs: 1000,
+    })
+    await flush()
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(onReconnect).toHaveBeenCalledWith(1, 1000)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onOpen).toHaveBeenCalledOnce()
+    client.close()
+  })
+
+  it('terminal errors carry the HTTP status (404 = no active run)', async () => {
+    const fetchImpl = vi.fn(async () => streamResponse([], 404))
+    const onError = vi.fn()
+    const client = subscribeSse('/morning-notes/999/stream', {
+      token: 'test-token',
+      onEvent: () => {},
+      onError,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    })
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce())
+    const error = onError.mock.calls[0][0] as SseConnectionError
+    expect(error).toBeInstanceOf(SseConnectionError)
+    expect(error.status).toBe(404)
+    client.close()
   })
 })

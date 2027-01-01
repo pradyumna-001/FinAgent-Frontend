@@ -4,7 +4,7 @@ import { FeedbackModal } from './FeedbackModal';
 export function FeedbackButton({ noteId, noteStatus }: { noteId: number; noteStatus: string }) {
     const [open, setOpen] = useState(false);
     const [recorded, setRecorded] = useState(false);
-    const disabled = noteStatus !== 'completed';
+    const disabled = noteStatus !== 'completed' || recorded;
     return (
         <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={disabled} onClick={() => setOpen(true)}
@@ -13,7 +13,7 @@ export function FeedbackButton({ noteId, noteStatus }: { noteId: number; noteSta
                 Give feedback
             </button>
             {recorded && (
-                <p role="status" className="text-sm font-medium text-[var(--keep)]">
+                <p role="status" className="w-full rounded-md border border-[var(--keep)] bg-[var(--keep-bg)] px-3 py-2 text-base font-semibold text-[var(--keep)]">
                     Feedback recorded. Thank you.
                 </p>
             )}

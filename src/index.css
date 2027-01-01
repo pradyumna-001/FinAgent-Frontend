@@ -9,6 +9,12 @@
   --accent: #aa3bff;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
+  --buy: #15803d;
+  --buy-bg: rgba(34, 197, 94, 0.12);
+  --sell: #b91c1c;
+  --sell-bg: rgba(239, 68, 68, 0.12);
+  --keep: #b45309;
+  --keep-bg: rgba(245, 158, 11, 0.14);
   --social-bg: rgba(244, 243, 236, 0.5);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
@@ -42,6 +48,12 @@
     --accent: #c084fc;
     --accent-bg: rgba(192, 132, 252, 0.15);
     --accent-border: rgba(192, 132, 252, 0.5);
+    --buy: #4ade80;
+    --buy-bg: rgba(34, 197, 94, 0.16);
+    --sell: #f87171;
+    --sell-bg: rgba(239, 68, 68, 0.16);
+    --keep: #fbbf24;
+    --keep-bg: rgba(245, 158, 11, 0.16);
     --social-bg: rgba(47, 48, 58, 0.5);
     --shadow:
       rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
@@ -52,6 +64,12 @@
   }
 }
 
+/*
+ * Template element rules live in the base layer so Tailwind utilities
+ * (utilities layer) can override them per component — unlayered rules
+ * would win over every utility (h1 size, p margin, #root centering).
+ */
+@layer base {
 #root {
   width: 1126px;
   max-width: 100%;
@@ -110,4 +128,5 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
 }

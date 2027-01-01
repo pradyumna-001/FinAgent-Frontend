@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { feedbackSchema, type FeedbackFormValues } from '@/schemas/feedback';
@@ -8,7 +9,7 @@ import { Modal } from '@/components/ui/modal/Modal';
 
 const inputClassName = 'mt-1 block min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-base text-[var(--text-h)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-border)] disabled:opacity-60';
 const labelClassName = 'block text-left text-sm font-medium text-[var(--text-h)]';
-const errorClassName = 'mt-1 text-left text-sm text-red-600';
+const errorClassName = 'mt-1 text-left text-sm font-medium text-[var(--sell)]';
 
 export function FeedbackModal({
     noteId,
@@ -21,14 +22,16 @@ export function FeedbackModal({
 }) {
     const handleError = useApiError();
     const feedback = useFeedback();
-    const { register, handleSubmit, setError, formState: { errors, isSubmitting } } =
+    const [submitError, setSubmitError] = useState<string | null>(null);
+    const { register, handleSubmit, setError, setFocus, formState: { errors, isSubmitting } } =
         useForm<FeedbackFormValues>({
             resolver: zodResolver(feedbackSchema),
             mode: 'onBlur',
             defaultValues: { action: 'keep', justification: '', comment: '' },
         });
 
-    const onSubmit = handleSubmit(async (values) => {
+    const onSubmit = async (values: FeedbackFormValues) => {
+        setSubmitError(null);
         try {
             await feedback.mutateAsync({
                 noteId,
@@ -42,6 +45,15 @@ export function FeedbackModal({
             onClose();
         } catch (error) {
             const apiError = handleError(error, 'Could not record feedback.');
+            // 409 (duplicate) and other API errors must be visible inside
+            // the modal: a toast behind the overlay reads as silence.
+            const raw = error instanceof ApiError ? error : apiError;
+            if (raw?.isConflict) {
+                setSubmitError('Feedback already recorded for this note. Only one feedback per note is accepted.');
+                onSuccess?.();
+            } else if (!apiError?.details) {
+                setSubmitError(raw?.message ?? 'Could not record feedback. Try again.');
+            }
             if (apiError instanceof ApiError && apiError.details) {
                 for (const [field, messages] of Object.entries(apiError.details)) {
                     if (field === 'action' || field === 'justification' || field === 'comment') {
@@ -50,7 +62,13 @@ export function FeedbackModal({
                 }
             }
         }
-    });
+    };
+
+    const onInvalid = (fieldErrors: typeof errors) => {
+        setSubmitError('Please fix the highlighted fields before sending.');
+        const first = (['action', 'justification', 'comment'] as const).find((f) => fieldErrors[f]);
+        if (first) setFocus(first);
+    };
 
     const pending = isSubmitting || feedback.isPending;
 
@@ -68,11 +86,16 @@ export function FeedbackModal({
                 Feedback on this note
             </h2>
             <form
-                onSubmit={onSubmit}
+                onSubmit={(e) => void handleSubmit(onSubmit, onInvalid)(e)}
                 noValidate
                 aria-busy={pending}
                 className="mt-4 flex w-full flex-col gap-4"
             >
+                {submitError && (
+                    <p role="alert" className="rounded-md border border-[var(--sell)] bg-[var(--sell-bg)] px-3 py-2 text-left text-sm font-medium text-[var(--sell)]">
+                        {submitError}
+                    </p>
+                )}
                 <div>
                     <label htmlFor="feedback-action" className={labelClassName}>Your call</label>
                     <select

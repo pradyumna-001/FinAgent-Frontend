@@ -104,6 +104,23 @@ export interface MorningNoteDetail {
 }
 
 // ---------------------------------------------------------------------------
+// Portfolios — GET /portfolios (ASSUMED CONTRACT, endpoint does not exist yet)
+// ---------------------------------------------------------------------------
+
+/**
+ * One portfolio of the authenticated manager. The backend has no portfolios
+ * endpoint on main (verified 2026-12-24); the open backend issue
+ * "Portfolios endpoint for the trigger flow" specifies an auth-scoped list
+ * of { id, name, tickers }. This mirrors that expected shape — see
+ * src/api/portfolios.ts. Update in the same window the endpoint lands.
+ */
+export interface Portfolio {
+    id: number
+    name: string
+    tickers: string[]
+}
+
+// ---------------------------------------------------------------------------
 // Pipeline trigger — POST /pipeline/trigger (202)
 // ---------------------------------------------------------------------------
 
@@ -117,11 +134,13 @@ export interface TriggerResponse {
     pipeline_run_id: string
     /**
      * UUID string on backend main — NOT the integer id used by
-     * GET /morning-notes/{id} and the stream. Backend PR #209 (open) makes
-     * this the canonical integer note id; change this type to number when
-     * that PR merges.
+     * GET /morning-notes/{id} and the stream. The open backend fix for the
+     * trigger id mismatch makes this the canonical integer note id, so
+     * consumers accept both and only navigate on an integer
+     * (see triggeredNoteId in src/hooks/useTriggerNote.ts). Narrow this to
+     * number when that fix merges.
      */
-    morning_note_id: string
+    morning_note_id: string | number
     portfolio_id: number
     tickers_count: number
     status: 'pending'

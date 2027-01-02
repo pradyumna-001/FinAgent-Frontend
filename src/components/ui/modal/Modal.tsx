@@ -87,7 +87,7 @@ export function Modal({
             <div
                 ref={panelRef}
                 tabIndex={-1}
-                className="w-full max-w-md rounded-lg bg-[var(--bg)] p-6 shadow-xl outline-none"
+                className="w-full max-w-md rounded-lg bg-[var(--surface)] p-6 shadow-xl outline-none"
             >
                 {children}
             </div>

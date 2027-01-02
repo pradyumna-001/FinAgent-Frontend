@@ -83,7 +83,7 @@ function NoteCard({ note }: { note: MorningNoteListItem }) {
     return (
         <Link
             to={`/notes/${note.id}`}
-            className="block rounded-xl border border-[var(--border)] bg-[var(--bg)] px-5 py-4 no-underline shadow-[var(--shadow)] transition-colors hover:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+            className="block rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 no-underline shadow-[var(--shadow)] transition-colors hover:border-[var(--accent-border)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-[var(--text-h)]">

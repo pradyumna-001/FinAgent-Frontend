@@ -16,7 +16,7 @@ export function EmptyState({
         <div
             className={`rounded-xl border border-[var(--border)] bg-[var(--social-bg)] px-5 py-8 ${className}`}
         >
-            <p className="font-semibold text-[var(--text-h)]">{title}</p>
+            <h2 className="text-base font-semibold text-[var(--text-h)]">{title}</h2>
             <p className="mt-1 text-sm text-[var(--text)]">{description}</p>
         </div>
     );

@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryError } from '@/components/morning-notes/QueryError';
 import { StatusBadge } from '@/components/morning-notes/StatusBadge';
+import { SkipLink } from '@/components/ui/skip-link/SkipLink';
 import { EmptyState } from '@/components/ui/empty-state/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton/Skeleton';
 import { useMorningNotes } from '@/hooks/useMorningNotes';
@@ -25,13 +26,18 @@ export function HomePage() {
     };
 
     return (
-        <main className="mx-auto w-full max-w-3xl px-4 py-6 text-left sm:px-6 sm:py-10">
+        <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-3xl px-4 py-6 text-left outline-none sm:px-6 sm:py-10"
+        >
+            <SkipLink />
             <header className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                     <p className="text-sm font-semibold uppercase tracking-wide text-[var(--accent)]">
                         FinAgent
                     </p>
-                    <h1 className="mt-1 text-3xl font-semibold leading-tight text-[var(--text-h)]">
+                    <h1 id="morning-notes-heading" className="mt-1 text-3xl font-semibold leading-tight text-[var(--text-h)]">
                         Morning notes
                     </h1>
                     {manager && (
@@ -43,13 +49,13 @@ export function HomePage() {
                 <button
                     type="button"
                     onClick={onLogout}
-                    className="shrink-0 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--text-h)]"
+                    className="min-h-11 shrink-0 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-[var(--text-h)]"
                 >
                     Sign out
                 </button>
             </header>
 
-            <section className="mt-8" aria-label="Morning notes">
+            <section className="mt-8" aria-labelledby="morning-notes-heading">
                 {notesQuery.isPending ? (
                     <NoteListSkeleton />
                 ) : notesQuery.isError ? (
@@ -110,7 +116,7 @@ function NoteCard({ note }: { note: MorningNoteListItem }) {
 
 function NoteListSkeleton() {
     return (
-        <div aria-busy="true" aria-label="Loading morning notes" className="space-y-3">
+        <div role="status" aria-busy="true" aria-label="Loading morning notes" className="space-y-3">
             {[0, 1, 2].map((index) => (
                 <div
                     key={index}

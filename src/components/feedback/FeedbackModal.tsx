@@ -106,7 +106,7 @@ export function FeedbackModal({
                         Cancel
                     </button>
                     <button type="submit" disabled={pending}
-                        className="flex-1 rounded-md bg-[var(--accent)] px-4 py-2 text-base font-medium text-white disabled:opacity-60">
+                        className="flex-1 rounded-md bg-[var(--accent)] px-4 py-2 text-base font-medium text-[var(--on-accent)] disabled:opacity-60">
                         {pending ? 'Sending...' : 'Send feedback'}
                     </button>
                 </div>

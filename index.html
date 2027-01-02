@@ -5,6 +5,24 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>fagent-tmp</title>
+    <script>
+      // Set the theme class before first paint so a stored/system dark
+      // preference never flashes light. ThemeProvider owns it from here;
+      // keep the storage key and resolution in sync with it.
+      (function () {
+        try {
+          var stored = localStorage.getItem('finagent-theme');
+          var dark =
+            stored === 'dark' ||
+            (stored !== 'light' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {
+          // Storage unavailable (private mode): ThemeProvider still runs.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

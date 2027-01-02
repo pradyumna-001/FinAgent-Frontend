@@ -1,24 +1,30 @@
 import { createBrowserRouter } from "react-router-dom";
 import { RequireAuth } from './components/auth/RequireAuth';
+import { AppLayout } from './components/layout/AppLayout';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { MorningNoteDetailPage } from './pages/MorningNoteDetailPage';
 
 export const router = createBrowserRouter([
     {
-        path: '/login',
-        element: <LoginPage />,
-    },
-    {
-        element: <RequireAuth />,
+        element: <AppLayout />,
         children: [
             {
-                path: '/',
-                element: <HomePage />,
+                path: '/login',
+                element: <LoginPage />,
             },
             {
-                path: '/notes/:id',
-                element: <MorningNoteDetailPage />,
+                element: <RequireAuth />,
+                children: [
+                    {
+                        path: '/',
+                        element: <HomePage />,
+                    },
+                    {
+                        path: '/notes/:id',
+                        element: <MorningNoteDetailPage />,
+                    },
+                ],
             },
         ],
     },
